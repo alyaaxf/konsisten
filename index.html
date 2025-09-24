@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Konseling Siswa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .chat-bubble-sent {
+            background-color: #3b82f6; /* blue-500 */
+            color: white;
+            align-self: flex-end;
+        }
+        .chat-bubble-received {
+            background-color: #e5e7eb; /* gray-200 */
+            color: #1f2937; /* gray-800 */
+            align-self: flex-start;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div id="app-container" class="max-w-4xl mx-auto p-4 min-h-screen">
+        
+        <!-- Header -->
+        <header class="bg-white rounded-xl shadow-md p-6 mb-6">
+            <h1 class="text-3xl font-bold text-blue-600 text-center">Aplikasi Konseling Siswa</h1>
+            <p id="user-info" class="text-center text-sm text-gray-500 mt-2"></p>
+        </header>
+
+        <!-- Login View -->
+        <div id="login-view" class="bg-white p-8 rounded-xl shadow-md text-center">
+            <h2 class="text-2xl font-semibold mb-6">Masuk Sebagai</h2>
+            <div class="flex justify-center gap-4">
+                <button id="login-student" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-6 rounded-lg transition duration-300">Siswa</button>
+                <button id="login-counselor" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-6 rounded-lg transition duration-300">Guru BK</button>
+            </div>
+        </div>
+
+        <!-- Student Dashboard -->
+        <div id="student-dashboard" class="hidden">
+            <div class="grid md:grid-cols-2 gap-6">
+                <!-- Janji Temu -->
+                <div class="bg-white p-6 rounded-xl shadow-md">
+                    <h3 class="text-xl font-semibold mb-4 border-b pb-2">Buat Janji Temu</h3>
+                    <form id="appointment-form">
+                        <div class="mb-4">
+                            <label for="appointment-date" class="block text-sm font-medium text-gray-700">Pilih Tanggal</label>
+                            <input type="date" id="appointment-date" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                        </div>
+                        <div class="mb-4">
+                            <label for="appointment-topic" class="block text-sm font-medium text-gray-700">Topik Masalah (Singkat)</label>
+                            <input type="text" id="appointment-topic" placeholder="cth: Kesulitan belajar" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                        </div>
+                        <button type="submit" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Kirim Permintaan</button>
+                    </form>
+                    <div class="mt-6">
+                        <h4 class="font-semibold">Status Janji Temu Anda:</h4>
+                        <ul id="appointment-list-student" class="mt-2 space-y-2">
+                           <!-- Status will be loaded here -->
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Chat & Motivasi -->
+                <div class="space-y-6">
+                     <div class="bg-white p-6 rounded-xl shadow-md">
+                        <h3 class="text-xl font-semibold mb-4 border-b pb-2">Chat Privat</h3>
+                        <p class="text-gray-600 mb-4">Mulai percakapan pribadi dengan Guru BK.</p>
+                        <button id="start-chat-btn" class="w-full bg-purple-500 hover:bg-purple-600 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Mulai Chat</button>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-md">
+                        <h3 class="text-xl font-semibold mb-4 border-b pb-2">Materi Motivasi</h3>
+                        <div id="motivation-list-student" class="space-y-4 max-h-64 overflow-y-auto">
+                            <!-- Motivation content here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+             <button id="logout-btn-student" class="mt-6 w-full bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Logout</button>
+        </div>
+
+        <!-- Counselor Dashboard -->
+        <div id="counselor-dashboard" class="hidden">
+             <div class="grid md:grid-cols-2 gap-6">
+                <!-- Manajemen Janji Temu -->
+                <div class="bg-white p-6 rounded-xl shadow-md">
+                    <h3 class="text-xl font-semibold mb-4 border-b pb-2">Permintaan Janji Temu</h3>
+                    <div id="appointment-requests" class="space-y-3 max-h-96 overflow-y-auto">
+                        <!-- Requests here -->
+                    </div>
+                </div>
+                
+                 <!-- Chat & Tambah Motivasi -->
+                 <div class="space-y-6">
+                    <div class="bg-white p-6 rounded-xl shadow-md">
+                        <h3 class="text-xl font-semibold mb-4 border-b pb-2">Daftar Chat Siswa</h3>
+                        <div id="chat-list-counselor" class="space-y-2 max-h-48 overflow-y-auto">
+                           <!-- List of students who chatted -->
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-md">
+                        <h3 class="text-xl font-semibold mb-4 border-b pb-2">Tambah Materi Motivasi</h3>
+                        <form id="motivation-form">
+                            <div class="mb-4">
+                                <label for="motivation-title" class="block text-sm font-medium text-gray-700">Judul</label>
+                                <input type="text" id="motivation-title" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                            </div>
+                            <div class="mb-4">
+                                <label for="motivation-content" class="block text-sm font-medium text-gray-700">Konten</label>
+                                <textarea id="motivation-content" rows="3" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"></textarea>
+                            </div>
+                            <button type="submit" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Tambah Materi</button>
+                        </form>
+                    </div>
+                 </div>
+            </div>
+            <button id="logout-btn-counselor" class="mt-6 w-full bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Logout</button>
+        </div>
+
+        <!-- Chat View -->
+        <div id="chat-view" class="hidden">
+             <div class="bg-white p-6 rounded-xl shadow-md">
+                <div class="flex items-center justify-between border-b pb-3 mb-4">
+                    <h3 id="chat-with-name" class="text-xl font-semibold">Chat</h3>
+                    <button id="back-to-dashboard" class="text-sm text-blue-500 hover:underline">Kembali</button>
+                </div>
+                <div id="chat-box" class="h-80 overflow-y-auto mb-4 p-4 bg-gray-50 rounded-lg flex flex-col gap-4">
+                    <!-- Messages will appear here -->
+                </div>
+                <form id="chat-form" class="flex gap-2">
+                    <input type="text" id="chat-input" placeholder="Ketik pesan..." required class="flex-grow block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Kirim</button>
+                </form>
+            </div>
+        </div>
+        
+    </div>
+
+    <script type="module">
+        // Firebase Imports
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, setLogLevel, collection, addDoc, query, where, onSnapshot, doc, updateDoc, serverTimestamp, orderBy } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ---CONFIG & INITIALIZATION---
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : { apiKey: "DEMO", authDomain: "DEMO", projectId: "DEMO" };
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-konseling-siswa';
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        setLogLevel('debug');
+
+        // ---GLOBAL STATE---
+        let currentUser = null;
+        let userRole = null; // 'student' or 'counselor'
+        let currentChatPartner = null;
+        let unsubscribeChat = null; // To hold the chat listener function
+        const COUNSELOR_ID = 'GURU-BK-01'; // Static ID for the single counselor
+        
+        const appointmentsCol = collection(db, `/artifacts/${appId}/public/data/appointments`);
+        const motivationCol = collection(db, `/artifacts/${appId}/public/data/motivation`);
+        const chatsCol = collection(db, `/artifacts/${appId}/public/data/chats`);
+
+        // ---DOM ELEMENTS---
+        const loginView = document.getElementById('login-view');
+        const studentDashboard = document.getElementById('student-dashboard');
+        const counselorDashboard = document.getElementById('counselor-dashboard');
+        const chatView = document.getElementById('chat-view');
+        const userInfo = document.getElementById('user-info');
+        
+        // ---UI MANAGEMENT---
+        function showView(viewId) {
+            loginView.classList.add('hidden');
+            studentDashboard.classList.add('hidden');
+            counselorDashboard.classList.add('hidden');
+            chatView.classList.add('hidden');
+            document.getElementById(viewId).classList.remove('hidden');
+        }
+
+        // ---LOGOUT FUNCTION (FIXED)---
+        function logout() {
+            // We only reset the application role, not the Firebase auth session.
+            // The 'currentUser' object remains valid for the next login.
+            userRole = null;
+            currentChatPartner = null;
+            userInfo.textContent = '';
+            
+            // It's important to stop listening to real-time updates on logout
+            // to prevent memory leaks and unnecessary background operations.
+            if (unsubscribeChat) {
+                unsubscribeChat(); // This function is returned by onSnapshot
+                unsubscribeChat = null;
+            }
+
+            showView('login-view');
+        }
+
+        // ---AUTHENTICATION---
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUser = user;
+                console.log("User authenticated:", currentUser.uid);
+            } else {
+                 try {
+                     if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                         await signInWithCustomToken(auth, __initial_auth_token);
+                     } else {
+                         await signInAnonymously(auth);
+                     }
+                 } catch (error) {
+                     console.error("Authentication failed:", error);
+                 }
+            }
+        });
+
+        // ---EVENT LISTENERS---
+        document.getElementById('login-student').addEventListener('click', () => {
+            if (!currentUser) return alert('Autentikasi belum siap, coba lagi.');
+            userRole = 'student';
+            userInfo.textContent = `ID Siswa: ${currentUser.uid}`;
+            showView('student-dashboard');
+            loadStudentDashboard();
+        });
+
+        document.getElementById('login-counselor').addEventListener('click', () => {
+             if (!currentUser) return alert('Autentikasi belum siap, coba lagi.');
+            userRole = 'counselor';
+            userInfo.textContent = `ID Guru BK: ${COUNSELOR_ID} (Anda)`;
+            showView('counselor-dashboard');
+            loadCounselorDashboard();
+        });
+        
+        document.getElementById('logout-btn-student').addEventListener('click', logout);
+        document.getElementById('logout-btn-counselor').addEventListener('click', logout);
+        document.getElementById('back-to-dashboard').addEventListener('click', () => {
+            currentChatPartner = null;
+            if (userRole === 'student') showView('student-dashboard');
+            else if (userRole === 'counselor') showView('counselor-dashboard');
+        });
+
+        // ---STUDENT LOGIC---
+        function loadStudentDashboard() {
+            // Load appointments
+            const q = query(appointmentsCol, where("studentId", "==", currentUser.uid));
+            onSnapshot(q, (snapshot) => {
+                const list = document.getElementById('appointment-list-student');
+                list.innerHTML = '';
+                if(snapshot.empty) {
+                    list.innerHTML = '<li class="text-gray-500">Belum ada janji temu.</li>';
+                    return;
+                }
+                snapshot.forEach(doc => {
+                    const appointment = doc.data();
+                    const statusText = { pending: 'Menunggu Persetujuan', approved: 'Disetujui', declined: 'Ditolak' };
+                    const statusColor = { pending: 'text-yellow-600', approved: 'text-green-600', declined: 'text-red-600' };
+                    const li = document.createElement('li');
+                    li.className = 'border p-2 rounded-md';
+                    li.innerHTML = `Topik: ${appointment.topic} (${appointment.date}) - <span class="${statusColor[appointment.status]} font-semibold">${statusText[appointment.status]}</span>`;
+                    list.appendChild(li);
+                });
+            });
+
+            // Load motivation
+            const qMotiv = query(motivationCol, orderBy('createdAt', 'desc'));
+            onSnapshot(qMotiv, (snapshot) => {
+                const list = document.getElementById('motivation-list-student');
+                list.innerHTML = '';
+                if(snapshot.empty) {
+                    list.innerHTML = '<p class="text-gray-500">Belum ada materi motivasi.</p>';
+                    return;
+                }
+                snapshot.forEach(doc => {
+                    const motivation = doc.data();
+                    const item = document.createElement('div');
+                    item.className = 'p-3 bg-blue-50 rounded-lg';
+                    item.innerHTML = `<h5 class="font-bold">${motivation.title}</h5><p class="text-sm">${motivation.content}</p>`;
+                    list.appendChild(item);
+                });
+            });
+        }
+
+        document.getElementById('appointment-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const date = document.getElementById('appointment-date').value;
+            const topic = document.getElementById('appointment-topic').value;
+            try {
+                await addDoc(appointmentsCol, {
+                    studentId: currentUser.uid,
+                    counselorId: COUNSELOR_ID,
+                    date: date,
+                    topic: topic,
+                    status: 'pending', // pending, approved, declined
+                    createdAt: serverTimestamp()
+                });
+                e.target.reset();
+                alert('Permintaan janji temu berhasil dikirim!');
+            } catch (error) {
+                console.error("Error creating appointment:", error);
+                alert('Gagal mengirim permintaan.');
+            }
+        });
+
+        document.getElementById('start-chat-btn').addEventListener('click', () => {
+            currentChatPartner = COUNSELOR_ID;
+            openChatView(currentUser.uid, COUNSELOR_ID);
+        });
+
+        // ---COUNSELOR LOGIC---
+        function loadCounselorDashboard() {
+            // Load appointment requests
+            const q = query(appointmentsCol, where("status", "==", "pending"));
+            onSnapshot(q, (snapshot) => {
+                const list = document.getElementById('appointment-requests');
+                list.innerHTML = '';
+                if(snapshot.empty) {
+                    list.innerHTML = '<p class="text-gray-500">Tidak ada permintaan baru.</p>';
+                    return;
+                }
+
+                const requests = [];
+                snapshot.forEach(docSnap => {
+                    requests.push({ id: docSnap.id, data: docSnap.data() });
+                });
+
+                requests.sort((a, b) => (b.data.createdAt?.toMillis() || 0) - (a.data.createdAt?.toMillis() || 0));
+
+                requests.forEach(request => {
+                    const appointment = request.data;
+                    const docId = request.id;
+                    const item = document.createElement('div');
+                    item.className = 'border p-3 rounded-lg';
+                    item.innerHTML = `
+                        <p><strong>Siswa ID:</strong> ${appointment.studentId.substring(0,8)}...</p>
+                        <p><strong>Tanggal:</strong> ${appointment.date}</p>
+                        <p><strong>Topik:</strong> ${appointment.topic}</p>
+                        <div class="mt-2 flex gap-2">
+                            <button data-id="${docId}" class="approve-btn flex-1 bg-green-500 text-white text-sm py-1 px-2 rounded hover:bg-green-600">Setujui</button>
+                            <button data-id="${docId}" class="decline-btn flex-1 bg-red-500 text-white text-sm py-1 px-2 rounded hover:bg-red-600">Tolak</button>
+                        </div>
+                    `;
+                    list.appendChild(item);
+                });
+            });
+
+            // Load chat list
+            const qChats = query(chatsCol);
+            onSnapshot(qChats, (snapshot) => {
+                const chatList = document.getElementById('chat-list-counselor');
+                chatList.innerHTML = '';
+                const studentIds = new Set();
+                snapshot.forEach(doc => {
+                    studentIds.add(doc.data().senderId);
+                    studentIds.add(doc.data().receiverId);
+                });
+                
+                studentIds.delete(COUNSELOR_ID); 
+                
+                if (studentIds.size === 0) {
+                     chatList.innerHTML = '<p class="text-gray-500">Belum ada chat.</p>';
+                } else {
+                    studentIds.forEach(studentId => {
+                        const item = document.createElement('button');
+                        item.className = 'w-full text-left p-2 bg-gray-100 hover:bg-gray-200 rounded';
+                        item.textContent = `Chat dengan ${studentId.substring(0, 12)}...`;
+                        item.onclick = () => {
+                            currentChatPartner = studentId;
+                            openChatView(studentId, COUNSELOR_ID);
+                        };
+                        chatList.appendChild(item);
+                    });
+                }
+            });
+        }
+        
+        document.getElementById('appointment-requests').addEventListener('click', async (e) => {
+            const docId = e.target.dataset.id;
+            if (!docId) return;
+
+            const docRef = doc(db, `/artifacts/${appId}/public/data/appointments`, docId);
+            if (e.target.classList.contains('approve-btn')) {
+                await updateDoc(docRef, { status: 'approved' });
+            } else if (e.target.classList.contains('decline-btn')) {
+                await updateDoc(docRef, { status: 'declined' });
+            }
+        });
+        
+        document.getElementById('motivation-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const title = document.getElementById('motivation-title').value;
+            const content = document.getElementById('motivation-content').value;
+            try {
+                await addDoc(motivationCol, {
+                    title: title,
+                    content: content,
+                    author: COUNSELOR_ID,
+                    createdAt: serverTimestamp()
+                });
+                e.target.reset();
+                alert('Materi motivasi berhasil ditambahkan!');
+            } catch (error) {
+                console.error("Error adding motivation:", error);
+                alert('Gagal menambah materi.');
+            }
+        });
+        
+        // ---CHAT LOGIC---
+        function openChatView(studentId, counselorId) {
+            showView('chat-view');
+            const chatBox = document.getElementById('chat-box');
+            chatBox.innerHTML = '<p class="text-center text-gray-400">Memuat pesan...</p>';
+            
+            const partnerName = userRole === 'student' ? 'Guru BK' : `Siswa ${studentId.substring(0, 8)}...`;
+            document.getElementById('chat-with-name').textContent = `Chat dengan ${partnerName}`;
+
+            const q = query(
+                chatsCol,
+                where('participants', 'array-contains', studentId)
+            );
+
+            if (unsubscribeChat) {
+                unsubscribeChat();
+            }
+
+            unsubscribeChat = onSnapshot(q, (snapshot) => {
+                chatBox.innerHTML = '';
+                const messages = [];
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    if(data.participants.includes(counselorId)) {
+                       messages.push(data);
+                    }
+                });
+                
+                messages.sort((a, b) => (a.createdAt?.toMillis() || 0) - (b.createdAt?.toMillis() || 0));
+
+                if (messages.length === 0) {
+                     chatBox.innerHTML = '<p class="text-center text-gray-400">Mulai percakapan.</p>';
+                     return;
+                }
+
+                messages.forEach(msg => {
+                    const bubble = document.createElement('div');
+                    bubble.className = 'p-3 rounded-lg max-w-xs';
+                    bubble.textContent = msg.text;
+                    
+                    let currentUserId = userRole === 'student' ? currentUser.uid : COUNSELOR_ID;
+
+                    if (msg.senderId === currentUserId) {
+                        bubble.classList.add('chat-bubble-sent');
+                    } else {
+                        bubble.classList.add('chat-bubble-received');
+                    }
+                    chatBox.appendChild(bubble);
+                });
+                chatBox.scrollTop = chatBox.scrollHeight;
+            });
+        }
+        
+        document.getElementById('chat-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (text === '' || !currentChatPartner) return;
+            
+            let senderId, receiverId;
+            if (userRole === 'student') {
+                senderId = currentUser.uid;
+                receiverId = currentChatPartner;
+            } else { // counselor
+                senderId = COUNSELOR_ID;
+                receiverId = currentChatPartner;
+            }
+
+            try {
+                await addDoc(chatsCol, {
+                    text: text,
+                    senderId: senderId,
+                    receiverId: receiverId,
+                    participants: [senderId, receiverId],
+                    createdAt: serverTimestamp()
+                });
+                input.value = '';
+            } catch (error) {
+                console.error("Error sending message:", error);
+                alert('Gagal mengirim pesan.');
+            }
+        });
+
+    </script>
+</body>
+</html>
